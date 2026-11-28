@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# 过程性证据与大体积归档（不属于源码）
+_archive/
+_art_test/
+_smoke*.txt

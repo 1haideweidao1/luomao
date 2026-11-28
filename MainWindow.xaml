@@ -1,0 +1,480 @@
+<Window x:Class="HaiZhanRogue.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="落锚 · 落锚之夜" Height="960" Width="1440"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Microsoft YaHei UI"
+        Background="#0A1620"
+        WindowState="Maximized"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        KeyDown="Window_KeyDown">
+
+    <Window.Resources>
+        <!-- 全局按钮模板：旧航海图色系。羊皮纸文字 + 深海底 + 潮光青 hover -->
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#E8DCC8"/>
+            <Setter Property="Background" Value="#12202C"/>
+            <Setter Property="BorderBrush" Value="#2E4A5A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#1B3040"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#6FD9C1"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#0C1820"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#1B2A33"/>
+                                <Setter Property="Foreground" Value="#5A6A70"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="2,2"/>
+            <Setter Property="Foreground" Value="#DCD2BE"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ib" Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ib" Property="Background" Value="#152832"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 滚动条：默认的浅色 Aero 条压在深色纸上太扎眼，统一成细窄的深海条 -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Background" Value="#0C161C"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True"
+                                   Orientation="{TemplateBinding Orientation}">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="#3E5A66" CornerRadius="2" Margin="1"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                                </Track.DecreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ProgressBar">
+            <Setter Property="Height" Value="7"/>
+            <Setter Property="Foreground" Value="#6FD9C1"/>
+            <Setter Property="Background" Value="#0C1A22"/>
+            <Setter Property="BorderBrush" Value="#24404E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- 底色：深海墨蓝，从微光压向深渊 -->
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Color="#0E1E2A" Offset="0"/>
+                <GradientStop Color="#0A1620" Offset="0.55"/>
+                <GradientStop Color="#060E14" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+
+        <!-- ===== 战场层：状态栏 + 进度条 + 双棋盘 + 右侧日志/操作，只在布阵/战斗/教学出现 ===== -->
+        <Grid x:Name="BattleLayer">
+        <Grid Margin="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="LogCol" Width="400"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：状态栏 + 两条进度 + 双棋盘 + 提示 -->
+            <Grid Grid.Column="0" Margin="0,0,16,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <!-- 第 2 行放棋盘；非战斗界面把它压成 0，让卡片区顶到状态栏下面 -->
+                    <RowDefinition x:Name="BoardRow" Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="#22353E" BorderThickness="1"
+                        Background="#0E181E" Padding="14,10">
+                    <TextBlock x:Name="StatusText" Foreground="#D4DEDE" FontSize="15.5"
+                               TextWrapping="Wrap" LineHeight="22"/>
+                </Border>
+
+                <!-- 弹药预算 / 敌方剩余：两条进度条，不适用时整行隐藏 -->
+                <Grid x:Name="BarRow" Grid.Row="1" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="AmmoLabel" DockPanel.Dock="Left" Text="弹药" Foreground="#8FA3A6"
+                                   FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <ProgressBar x:Name="AmmoBar" Minimum="0" Maximum="1" Value="0"/>
+                    </DockPanel>
+                    <DockPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="EnemyLabel" DockPanel.Dock="Left" Text="敌方" Foreground="#8FA3A6"
+                                   FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <ProgressBar x:Name="EnemyBar" Minimum="0" Maximum="1" Value="0"
+                                     Foreground="#C06A45"/>
+                    </DockPanel>
+                </Grid>
+
+                <!-- 双棋盘放进 Viewbox：窗口多大就铺多大，且始终保持方形，
+                     不会再出现「左上挤成两块、右下空一大片」 -->
+                <Viewbox x:Name="BoardShell" Grid.Row="2" Margin="0,14,0,14"
+                         Stretch="Uniform" StretchDirection="Both"
+                         HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="520"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="520"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="520"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock x:Name="EnemyTitle" Text="敌方海域"
+                                       Foreground="#D08A6A" FontSize="12" Margin="2,0,0,8"/>
+                            <!-- 精英场的敌方装备：就贴在敌方海域标题右边，一眼知道这场有什么花样 -->
+                            <WrapPanel x:Name="EnemyGear" Height="42" Margin="12,0,0,4" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                        <!-- 敌方海域：海面（水纹 + 高光）→ 棋盘 → 舰体 → 雾 → 深度暗角 → 边框 -->
+                        <Grid Grid.Row="1" Grid.Column="0" x:Name="EnemySea" Width="520" Height="520"
+                              ClipToBounds="True" Background="#081318">
+                            <Rectangle x:Name="EnemyWaterBase" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="EnemyWater" IsHitTestVisible="False" Opacity="0.62"/>
+                            <Rectangle x:Name="EnemyWaterHi" IsHitTestVisible="False" Opacity="0.26"/>
+                            <Rectangle x:Name="EnemyFogA" IsHitTestVisible="False" Opacity="0.40"/>
+                            <Rectangle x:Name="EnemyFogB" IsHitTestVisible="False" Opacity="0.22"/>
+                            <Grid x:Name="EnemyGrid" Width="520" Height="520"/>
+                            <!-- 海面层：冲击波环 / 水面脉冲。放在格子之上、舰体之下，被海域裁边 -->
+                            <Canvas x:Name="EnemySeaFx" Width="520" Height="520" IsHitTestVisible="False"/>
+                            <Canvas x:Name="EnemyHull" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="EnemyDepth" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="EnemyBevel" IsHitTestVisible="False"/>
+                        </Grid>
+
+                        <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
+                            <TextBlock x:Name="PlayerTitle" Text="我方海域"
+                                       Foreground="#6FD9C1" FontSize="12" Margin="2,0,0,8"/>
+                            <!-- 玩家的藏品就摆在自家海域标题右边，打的时候不用翻菜单 -->
+                            <WrapPanel x:Name="PlayerRelics" Height="52" Margin="12,0,0,2" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                        <!-- 我方海域：同构，但水色偏青、边框偏冷，两张盘一眼能分开 -->
+                        <Grid Grid.Row="1" Grid.Column="2" x:Name="PlayerSea" Width="520" Height="520"
+                              ClipToBounds="True" Background="#08181C">
+                            <Rectangle x:Name="PlayerWaterBase" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="PlayerWater" IsHitTestVisible="False" Opacity="0.62"/>
+                            <Rectangle x:Name="PlayerWaterHi" IsHitTestVisible="False" Opacity="0.30"/>
+                            <Rectangle x:Name="PlayerFogA" IsHitTestVisible="False" Opacity="0.32"/>
+                            <Rectangle x:Name="PlayerFogB" IsHitTestVisible="False" Opacity="0.18"/>
+                            <Grid x:Name="PlayerGrid" Width="520" Height="520"/>
+                            <Canvas x:Name="PlayerSeaFx" Width="520" Height="520" IsHitTestVisible="False"/>
+                            <Canvas x:Name="PlayerHull" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="PlayerDepth" IsHitTestVisible="False"/>
+                            <Rectangle x:Name="PlayerBevel" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Grid>
+                </Viewbox>
+
+                <!-- 事件/交易的舞台卡占满中间区，垂直居中，决策就在视野正中间 -->
+                <WrapPanel x:Name="CardPanel" Grid.Row="2" Visibility="Collapsed"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <!-- 盘面下方：一行提示 + 战报卡（A2）+ 事件卡片（A7），三者在不同阶段互斥显示 -->
+                <StackPanel Grid.Row="3">
+                    <TextBlock x:Name="HintText" Foreground="#9BAEB0" FontSize="15"
+                               TextWrapping="Wrap" MinHeight="22"/>
+
+                    <Border x:Name="ReportCard" Visibility="Collapsed" Margin="0,10,0,0"
+                            Background="#0E181E" BorderBrush="#2B444E" BorderThickness="1"
+                            CornerRadius="2" Padding="16,12" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock x:Name="ReportTitle" FontSize="15" Foreground="#D5DEDE"
+                                       FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <StackPanel x:Name="ReportBody"/>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </Grid>
+
+            <!-- 右：日志 + 按钮 -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <!-- 第 2 行放棋盘；非战斗界面把它压成 0，让卡片区顶到状态栏下面 -->
+                    <RowDefinition x:Name="LogRow" Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="航 海 日 志" Foreground="#6C7E82"
+                           FontSize="11" Margin="2,2,0,6"/>
+
+                <Border Grid.Row="1" Background="#0D161B" BorderBrush="#22353E" BorderThickness="1">
+                    <ListBox x:Name="LogList" Background="Transparent" Foreground="#C0CDCE"
+                             BorderThickness="0" FontSize="13.5" Padding="12,10"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <!-- 长句自动换行，别被右边界裁掉（原来直接截断） -->
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="NarrBar" Width="3" Margin="0,3,8,3"
+                                            Background="#B4923E" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="RowText" Grid.Column="1" Text="{Binding Text}"
+                                               TextWrapping="Wrap" LineHeight="21" Foreground="#C0CDCE"/>
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Narr}" Value="True">
+                                        <Setter TargetName="NarrBar" Property="Visibility" Value="Visible"/>
+                                        <Setter TargetName="RowText" Property="Foreground" Value="#E8D9B0"/>
+                                        <Setter TargetName="RowText" Property="FontSize" Value="14.5"/>
+                                        <Setter TargetName="RowText" Property="LineHeight" Value="24"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <!-- 操作区：按钮多时自动换行（窗口已留够高度，不再需要内部滚动） -->
+                <WrapPanel x:Name="ActionPanel" Grid.Row="2" Margin="0,12,0,0"/>
+            </Grid>
+        </Grid>
+
+        <!-- 暗角：压掉四边的黑，把视线收回到盘面 -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush GradientOrigin="0.5,0.45" Center="0.5,0.45"
+                                     RadiusX="0.82" RadiusY="0.92">
+                    <GradientStop Color="#00000000" Offset="0.45"/>
+                    <GradientStop Color="#2E000000" Offset="0.86"/>
+                    <GradientStop Color="#55000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <!-- ===== 手感层：水花/飞字（Canvas）+ 击沉白闪 + 挨打红压 =====
+             全部 IsHitTestVisible=False，不吃点击；只在战斗里由代码驱动 -->
+        <Canvas x:Name="FxLayer" IsHitTestVisible="False"/>
+        <!-- 瞄准层：所有在役舰船到目标格的虚线 + 箭头，压在特效层下面 -->
+        <Canvas x:Name="AimLayer" IsHitTestVisible="False"/>
+        <Border x:Name="SinkFlash" Background="#FFF2F7F6" Opacity="0" IsHitTestVisible="False"/>
+        <Border x:Name="HurtVignette" Opacity="0" IsHitTestVisible="False">
+            <Border.Background>
+                <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5"
+                                     RadiusX="0.72" RadiusY="0.72">
+                    <GradientStop Color="#00000000" Offset="0.38"/>
+                    <GradientStop Color="#CC8A1216" Offset="0.86"/>
+                    <GradientStop Color="#EE6B0A0C" Offset="1"/>
+                </RadialGradientBrush>
+            </Border.Background>
+        </Border>
+        </Grid><!-- /BattleLayer -->
+
+        <!-- ===== 封面层：只有主菜单 ===== -->
+        <Grid x:Name="CoverLayer" Visibility="Collapsed">
+            <!-- 底图（TryLoadCoverArt 在 Game\Art\cover.* 存在时写入 ImageBrush）上面压一层暗幕，保证文字压得住 -->
+            <Border x:Name="CoverScrim" Background="#4D00080A"/>
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="620">
+
+                <TextBlock x:Name="CoverTitle" Text="沉 沦 王 座" FontSize="44" FontWeight="Bold"
+                           Foreground="#E6EFEE" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="CoverSub" Text="无尽海 · 第一试炼" FontSize="15"
+                           Foreground="#7FE3CB" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                <Rectangle Height="1" Width="380" Fill="#2C4551" Margin="0,18,0,18"/>
+                <TextBlock x:Name="CoverLine" Text="往上走，上面有答案。" FontSize="13"
+                           Foreground="#C2D0D2" HorizontalAlignment="Center" TextWrapping="Wrap"
+                           TextAlignment="Center"/>
+                <StackPanel x:Name="MenuButtons" HorizontalAlignment="Center" Margin="0,32,0,0"/>
+                        <TextBlock x:Name="CoverBest" Foreground="#8FA3A6" FontSize="12"
+                                   HorizontalAlignment="Center" Margin="0,26,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== 面板层：分队/航程/去向/行商/不期而遇/失与得/结算/结局/图鉴/排行榜 ===== -->
+        <Grid x:Name="PanelLayer" Visibility="Collapsed" Background="#E6070B0E">
+            <!-- 航程页的难度背景：12 层平静、24 层撕裂。压在面板卡下面，靠一层 scrim 保证文字可读 -->
+            <Image x:Name="PanelBg" Stretch="UniformToFill" Visibility="Collapsed"/>
+            <Border x:Name="PanelScrim" Visibility="Collapsed">
+                <Border.Background>
+                    <!-- 上暗（标题区）· 中透（卡片之间的画面）· 下暗（提示与按钮区） -->
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#F2070B0E" Offset="0"/>
+                        <GradientStop Color="#A3070B0E" Offset="0.34"/>
+                        <GradientStop Color="#87070B0E" Offset="0.58"/>
+                        <GradientStop Color="#BA070B0E" Offset="0.78"/>
+                        <GradientStop Color="#F2070B0E" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <!-- 行商 / 不期而遇：图要看得见，只把左半（文字区）压下去 -->
+            <Border x:Name="PanelScrimArt" Visibility="Collapsed">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#C6070B0E" Offset="0"/>
+                        <GradientStop Color="#80070B0E" Offset="0.35"/>
+                        <GradientStop Color="#7A070B0E" Offset="0.65"/>
+                        <GradientStop Color="#D8070B0E" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border x:Name="PanelScrimX" Visibility="Collapsed">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#D2070B0E" Offset="0"/>
+                        <GradientStop Color="#8C070B0E" Offset="0.38"/>
+                        <GradientStop Color="#33070B0E" Offset="0.6"/>
+                        <GradientStop Color="#00070B0E" Offset="0.78"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border x:Name="PanelCard" Width="720" MaxHeight="820" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Background="#0E181E" BorderBrush="#2B444E" BorderThickness="1"
+                    CornerRadius="2" Padding="28,24">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="PanelTitle" FontSize="24" Foreground="#D5DEDE"/>
+                    <ScrollViewer Grid.Row="1" Margin="0,14,0,10" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PanelBody"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="PanelNote" Grid.Row="2" Foreground="#9BAEB0" FontSize="14.5"
+                               TextWrapping="Wrap" MinHeight="20"/>
+                    <!-- 操作区：船多了（行商的卖出列表）按钮会排到卡片外面，这里限高并允许滚动，
+                         退出按钮单独放在下一条固定行，永远不被挤走 -->
+                    <ScrollViewer x:Name="PanelActionScroll" Grid.Row="3" Margin="0,10,6,0"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  MaxHeight="384">
+                        <WrapPanel x:Name="PanelActions"/>
+                    </ScrollViewer>
+                    <WrapPanel x:Name="PanelFoot" Grid.Row="4" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 藏品提示：右上角竖排，图标 + 名字 + 效果，几秒后自己淡出；面板页也能看到 -->
+        <StackPanel x:Name="RelicToastHost" Width="392" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,96,16,0" IsHitTestVisible="False"/>
+
+        <!-- ===== BOSS 说话：全屏红字，压在所有层之上 ===== -->
+        <Grid x:Name="BossSayLayer" Visibility="Collapsed" Background="#BE070B0E" IsHitTestVisible="False">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="1120" Margin="40,0">
+                <Image x:Name="BossSayPortrait" Height="260" Stretch="Uniform" Margin="0,0,0,16"/>
+                <TextBlock x:Name="BossSayWho" HorizontalAlignment="Center" FontSize="15"
+                           Foreground="#8A252C" Margin="0,0,0,22"/>
+                <TextBlock x:Name="BossSayText" FontSize="54" Foreground="#D94141"
+                           TextWrapping="Wrap" TextAlignment="Center" LineHeight="70"
+                           TextOptions.TextRenderingMode="ClearType">
+                    <TextBlock.Effect>
+                        <!-- 血晕：字从暗底里渗出来的那一点红光，不加阴影会显得像贴纸 -->
+                        <DropShadowEffect Color="#7A1016" ShadowDepth="0" BlurRadius="12" Opacity="0.5"/>
+                    </TextBlock.Effect>
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== BOSS 登场字：白字被竖向拉长的一瞬砸回本位，上下白线同时向两侧撕开，约 1.4 秒后自行退场。
+             演进由代码里的 DispatcherTimer 驱动（不用 Storyboard），方便截图钩子按指定时刻定格 -->
+        <Grid x:Name="IntroLayer" Visibility="Collapsed" Opacity="1" IsHitTestVisible="False">
+            <Border x:Name="IntroFlash" Background="#FFFFFF" Opacity="0"/>
+            <Grid x:Name="IntroRoot" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="IntroScale" ScaleX="1" ScaleY="1"/>
+                </Grid.RenderTransform>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock x:Name="IntroCode" HorizontalAlignment="Center" FontSize="14"
+                               Foreground="#A6B9BC" Margin="0,0,0,12"/>
+                    <Rectangle x:Name="IntroLineTop" Height="2" Width="780" Fill="#EFF6F6"
+                               RenderTransformOrigin="0.5,0.5" Opacity="0">
+                        <Rectangle.RenderTransform>
+                            <ScaleTransform x:Name="IntroLineTopScale" ScaleX="0"/>
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                    <TextBlock x:Name="IntroBig" Text="零　号" FontSize="134" FontWeight="Heavy"
+                               Foreground="#F7FBFB" HorizontalAlignment="Center" TextAlignment="Center"
+                               Margin="0,12,0,12">
+                        <TextBlock.Effect>
+                            <!-- 纯白大字压在浅色插画上会糊，垫一层大半径黑影把它“钉”在画面上 -->
+                            <DropShadowEffect Color="#000000" ShadowDepth="0" BlurRadius="34" Opacity="0.82"/>
+                        </TextBlock.Effect>
+                    </TextBlock>
+                    <TextBlock x:Name="IntroSub" HorizontalAlignment="Center" FontSize="24"
+                               Foreground="#DEEAEA" Margin="0,0,0,16"/>
+                    <Rectangle x:Name="IntroLineBot" Height="2" Width="780" Fill="#EFF6F6"
+                               RenderTransformOrigin="0.5,0.5" Opacity="0">
+                        <Rectangle.RenderTransform>
+                            <ScaleTransform x:Name="IntroLineBotScale" ScaleX="0"/>
+                        </Rectangle.RenderTransform>
+                    </Rectangle>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

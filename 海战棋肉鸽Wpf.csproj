@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>HaiZhanRogue.Wpf</RootNamespace>
+    <AssemblyName>海战棋肉鸽Wpf</AssemblyName>
+    <StartupObject>HaiZhanRogue.Wpf.Launcher</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+
+  <!-- 音效与美术资源：拷到输出目录的 Game\Audio\、Game\Art\，代码按 AppContext.BaseDirectory 查找 -->
+  <ItemGroup>
+    <Content Include="Game\Audio\*.wav" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 递归：icons\ 等子目录也要跟着拷，否则运行期只找得到 Game\Art 根下的文件 -->
+    <Content Include="Game\Art\**\*.*" Exclude="Game\Art\**\*.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 演出字体：BOSS 红字用 Game\Font 下的字族，缺失时运行期回退默认字体，不影响逻辑 -->
+    <Content Include="Game\Font\*.otf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Game\Font\*.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
