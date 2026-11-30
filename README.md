@@ -25,7 +25,7 @@ Windows · .NET 10 · WPF · 25 个 `.cs` 文件 / 13,025 行
 | 语言 / 框架 | C#，.NET 10（`net10.0-windows`），WPF |
 | 界面 | 全项目一个 XAML（`MainWindow.xaml`），主流程在 `MainWindow.xaml.cs`，`Phase` 状态机推进 |
 | 进程模型 | 单进程桌面程序，无服务端、无网络请求 |
-| 数据 | 存档与设置写本机 JSON（`HaiZhanRogueData`），不写程序目录 |
+| 数据 | 存档、设置、档案写 exe 同级的 JSON（`records.json`、`settings.json`、`run.json`、`profile.json`）；该目录不可写时回退到用户配置目录 |
 | 资源 | `Game\` 下的美术、音频、字体由 csproj 的 `Content` 规则拷进输出目录，运行期按 `AppContext.BaseDirectory` 查找 |
 
 程序没有 `App.xaml`：入口由 `StartupObject=HaiZhanRogue.Wpf.Launcher` 加 `EnableDefaultApplicationDefinition=false` 指定。

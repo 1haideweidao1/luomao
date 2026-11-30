@@ -72,8 +72,8 @@ namespace HaiZhanRogue.Wpf
         static bool _cfgLoaded;
 
         // ===== 初始化 =====
-        // 依次试几个目录，第一个能真写文件的就用它：用户配置目录被策略/安全软件挡住时自动降级，
-        // 最后兜底到 exe 同级，保证便携版也能存。
+        // 依次试几个目录，第一个能真写文件的就用它：优先 exe 同级的工程文件夹（存档与程序放在一起），
+        // 该处不可写（例如装在 Program Files、从只读盘运行）时自动降级到用户配置目录，保证仍能存。
         public static void Init()
         {
             Ready = false;
@@ -113,15 +113,19 @@ namespace HaiZhanRogue.Wpf
                 list.Add(envRoot);   // 显式指定：只试这一个，失败就认失败，方便排查
                 return list;
             }
+            // 第一优先：exe 同级。存档、设置、档案都在程序旁边，整个文件夹可以直接拷走；
+            // 交付包里 exe 与 config.ini 在顶层，读起来也是一处。
+            string exeDir = Path.GetDirectoryName(Environment.ProcessPath ?? "");
+            if (!string.IsNullOrEmpty(exeDir)) list.Add(exeDir);
+            // 兜底：exe 同级不可写时退回用户配置目录
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             if (!string.IsNullOrEmpty(local)) list.Add(Path.Combine(local, "HaiZhanRogue"));
             if (!string.IsNullOrEmpty(roaming)) list.Add(Path.Combine(roaming, "HaiZhanRogue"));
-            // 不再往 exe 同级写：交付包里只有 exe 与 config.ini，存档一律进用户配置目录，目录不会被程序写脏
             return list;
         }
 
-        // 默认 %LOCALAPPDATA%\HaiZhanRogue；DSH_STORE_ROOT 可整体改目录（自检/便携版用）
+        // 默认取第一个候选（exe 同级）；DSH_STORE_ROOT 可整体改目录（自检用）
         static string DefaultRoot()
         {
             List<string> c = Candidates();
