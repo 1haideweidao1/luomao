@@ -16,6 +16,19 @@ namespace 海战棋肉鸽
         public const int RefreshPrice = 60;
         public const int RefreshLimit = 2;
         public const int SellPercent = 40;
+        // 战后招募候选（2026-11-30）：原来固定 2/3/4 格各一艘，人人拿最大的 4 格，选择是假的。
+        // 现在候选里可能出现 5 格舰，出现率 40%；没出就只能 2/3/4 里挑。
+        public const int RecruitMaxCells = 5;
+        public const int RecruitMaxChance = 40;
+        // 招募失败率（%）：2 格 0、3 格 20、4 格 40、5 格 60，也就是成功率 100 / 80 / 60 / 40。
+        // 期望格数 2.0 / 2.4 / 2.4 / 2.0 —— 3、4 格最划算，5 格是纯赌，选大的不再白赚。
+        public static int RecruitFailChance(int cells)
+        {
+            if (cells <= 2) return 0;
+            if (cells == 3) return 20;
+            if (cells == 4) return 40;
+            return 60;
+        }
         // BOSS 绝活间隔（2026-11-26 收紧：后期 BOSS 更强）
         public const int BossTurnGap = 6;    // 一阶段：每 6 回合一次绝活（原 8）
         public const int BossTurnGap2 = 3;   // 二阶段（半血后）：每 3 回合
@@ -37,6 +50,10 @@ namespace 海战棋肉鸽
         public const int EnemyRandomShotPct = 20;
 
         // 双航程奖励口径（13-24 层扩展，见 05 文档）
+        // 战后金币（2026-11-30）：改成全局固定基准，不再随层数、击沉数变化。
+        // 起手式 40 + 10×层 + 20×击沉 后期到 672，跟藏品固定价一样是两条互不相交的曲线，所以统一成一条。
+        // 星级系数（1.6/1.2/0.8）、精英 ×2.2、撤退折半仍照旧叠在上面。
+        public const int BattleBaseGold = 190;
         public const int MiniBossHpHeal = 3;        // 小 BOSS 后回血（仅全航程生效）
         public const int MiniBossAmmoBonus = 6;     // 小 BOSS 后下一层弹药预算加成
         public const int MiniBossScoreBonus = 1200; // 小 BOSS 通过计入评分

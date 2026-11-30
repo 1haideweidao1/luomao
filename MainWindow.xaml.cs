@@ -5773,7 +5773,8 @@ namespace HaiZhanRogue.Wpf
             if (outcome == BattleOutcome.Cleared) stars = u <= 0.70 ? 3 : (u <= 0.85 ? 2 : 1);
             _stars = stars;
 
-            int baseGold = 40 + 10 * _run.Floor + 20 * sunk;
+            // 战后金币（2026-11-30）：全局固定基准，不随层数与击沉数变化，只叠星级和精英系数
+            int baseGold = GameConfig.BattleBaseGold;
             int gold = 0;
             if (outcome == BattleOutcome.Cleared)
             {
@@ -5910,8 +5911,8 @@ namespace HaiZhanRogue.Wpf
             Hint("三选一：修船 ／ 添船 ／ 加弹药，只能挑一样，选完自动进入下一步。");
             Btn("维修：生命 +2", () => PickReward("repair"),
                 "把打坏的舱室补上，不超过生命上限。血满时选它没有收益。");
-            Btn("招募：挑一艘舰（2/3/4 格）", () => ShowRecruitCandidates(),
-                "从三艘候选舰里挑一艘，编制按所选舰的格数增加。");
+            Btn("招募：挑一艘舰（2–5 格）", () => ShowRecruitCandidates(),
+                "三艘候选舰里挑一艘。成功率 2 格 100%、3 格 80%、4 格 60%、5 格 40%；失败拿不到，这次机会也算用掉。5 格舰只有四成概率出现在候选里。");
             Btn("补给：下一层起弹药 +2", () => PickReward("ammo"),
                 "每层多 2 发，靠磨的打法更稳。");
             Btn("都不要，直接继续", ContinueAfterBattle, "放弃这次机会，马上推进到下一层或行商。");
@@ -5943,25 +5944,51 @@ namespace HaiZhanRogue.Wpf
             ContinueAfterBattle();
         }
 
-        // 招募：三选一抽舰。候选固定 2/3/4 格各一艘，收哪艘就吃哪艘的格数
+        // 招募：抽舰入列。2/3/4 格保底三艘，另有 40% 概率多出一艘 5 格舰。
+        // 出了 5 格基本就没人看 2/3/4，所以「拿不到 5 格」只在没出的那 60% 里发生。
         void ShowRecruitCandidates()
         {
             if (_rewardPicked) { Hint("这次已经选过了。"); return; }
             ClearActions();
-            Hint("三选一：挑一艘舰编入舰队，编制按它的格数增加。");
-            for (int cells = 2; cells <= 4; cells++)
+            List<int> cand = new List<int> { 2, 3, 4 };
+            if (Program.Rng.Next(100) < GameConfig.RecruitMaxChance)
             {
-                int len = cells;
-                Btn("收下 " + Program.ShipName(len) + "（" + len + " 格）", () => TakeRecruit(len),
-                    len + " 格船体；编制 +" + len + " 格，舰队加 1 艘。");
+                cand.Add(GameConfig.RecruitMaxCells);
+                Hint("这一批里有 2/3/4/5 四艘。成功率 100 / 80 / 60 / 40%，越大的越赌。");
+            }
+            else
+            {
+                Hint("这一批只有 2/3/4 三艘，5 格舰没赶上。成功率 100 / 80 / 60%，失败就拿不到。");
+            }
+            cand.Sort();
+            for (int i = 0; i < cand.Count; i++)
+            {
+                int len = cand[i];
+                int fail = GameConfig.RecruitFailChance(len);
+                Btn("收下 " + Program.ShipName(len) + "（" + len + " 格，失败 " + fail + "%）", () => TakeRecruit(len),
+                    len + " 格船体；编制 +" + len + " 格，舰队加 1 艘。失败率 " + fail
+                    + "%，失败就拿不到这艘，这次机会也算用掉。");
             }
             Btn("都不要，直接继续", ContinueAfterBattle, "放弃这次招募，马上推进到下一层或行商。");
         }
 
-        // 真正把某艘候选舰收进舰队（按钮和自检都走这里）
-        void TakeRecruit(int len)
+        // 真正把某艘候选舰收进舰队（按钮和自检都走这里）。
+        // 格数越大失败率越高；失败也照样把这次机会用掉，所以选 5 格是在赌。
+        // forceRoll 只给自检用：>=0 时跳过随机，按这个掷点判。
+        void TakeRecruit(int len, int forceRoll = -1)
         {
             if (_rewardPicked) { Hint("这次已经选过了。"); return; }
+            int fail = GameConfig.RecruitFailChance(len);
+            int roll = forceRoll >= 0 ? forceRoll : Program.Rng.Next(100);
+            if (roll < fail)
+            {
+                _rewardPicked = true;
+                Log("招募失败：「" + Program.ShipName(len) + "」（" + len + " 格）没谈成，这次机会用掉了。");
+                Sfx.Play("click");
+                Status(StatusLine());
+                ContinueAfterBattle();
+                return;
+            }
             _rewardPicked = true;
             _run.CapBonus += len;
             _run.Fleet.Add(len);
@@ -8764,9 +8791,16 @@ namespace HaiZhanRogue.Wpf
                 + " cap=" + cap0 + "->" + _run.CapBonus
                 + " candBtns=" + candBtns
                 + " picked=" + _rewardPicked + " phase=" + _phase);
-            TakeRecruit(3);      // 三选一里挑「巡洋舰」：编制必须 +3、舰队 +1 艘
+            TakeRecruit(3, 99);  // 三选一里挑「巡洋舰」，掷点 99 = 必成：编制必须 +3、舰队 +1 艘
             sb.AppendLine("takeRecruit fleet=" + fleet0 + "->" + _run.Fleet.Count
                 + " cap=" + cap0 + "->" + _run.CapBonus + " picked=" + _rewardPicked + " phase=" + _phase);
+            // 招募失败：5 格舰掷点 0 必失败，编制与舰队都不能变，这次机会照样用掉
+            int fleetF = _run.Fleet.Count, capF = _run.CapBonus;
+            _rewardPicked = false;
+            TakeRecruit(5, 0);
+            sb.AppendLine("recruitFail fleet=" + fleetF + "->" + _run.Fleet.Count
+                + " cap=" + capF + "->" + _run.CapBonus + " picked=" + _rewardPicked
+                + " fail5=" + GameConfig.RecruitFailChance(5) + " fail2=" + GameConfig.RecruitFailChance(2));
             PickReward("ammo");
             sb.AppendLine("pickAgain ammoBonus=" + ammo0 + "->" + _run.AmmoBonus
                 + " hint=" + HintText.Text);

@@ -97,16 +97,17 @@ namespace 海战棋肉鸽
             return "传说";
         }
 
-        // 基准价（1 发弹药 ≈ 40 金）：普通 100 / 稀有 240 / 史诗 420 / 传说 640
+        // 基准价（1 发弹药 ≈ 40 金）：普通 150 / 稀有 340 / 史诗 560 / 传说 820
+        // 2026-11-30 上调：全局固定价，不随层数变；配合战后金币下调，一件藏品大约值 2 层满星收入。
         public static int BasePrice(RelicType t)
         {
             RelicTier tier = Tier(t);
             if (tier == RelicTier.Cursed) return 0;      // 诅咒不出售、不标价
-            if (t == RelicType.ChainGun) return 340;
-            if (tier == RelicTier.Common) return 100;
-            if (tier == RelicTier.Rare) return 240;
-            if (tier == RelicTier.Epic) return 420;
-            return 640;
+            if (t == RelicType.ChainGun) return 480;
+            if (tier == RelicTier.Common) return 150;
+            if (tier == RelicTier.Rare) return 340;
+            if (tier == RelicTier.Epic) return 560;
+            return 820;
         }
 
         public static int Price(RelicType t) { return BasePrice(t); }
